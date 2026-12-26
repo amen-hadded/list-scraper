@@ -1,13 +1,12 @@
-# Core dependencies
+requests>=2.28.0
+lxml>=4.9.0
+cssselect>=1.1.0
+websocket-client>=1.0.0
+
+# Only for the Amazon search of the menus
 selenium>=4.0.0
 webdriver-manager>=4.0.0
 parsel>=1.7.0
-requests>=2.28.0
-click>=8.0.0
 
-# Development dependencies (optional)
+# Only for the tests
 # pytest>=7.0.0
-# pytest-cov>=3.0.0
-# black>=22.0.0
-# flake8>=4.0.0
-# mypy>=0.950

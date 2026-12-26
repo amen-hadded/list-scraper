@@ -1,27 +1,12 @@
 """
-CLI interface for scrapperAmazon - Interactive version matching scrapper.py interface
+Menus in the terminal: choose a source, filter, display and save
 """
 
 import logging
-import sys
-import time
 
-from .core import (
-    AmazonScraperSelenium,
-    AMAZON_SITES,
-    remove_duplicates,
-    remove_similar_duplicates,
-    filter_by_search_term,
-    filter_by_price_range,
-    filter_by_rating,
-)
-
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
+from .files import save_csv
+from .filters import apply_filters
+from .scraper import ListScraper
 
 # ANSI color codes
 class Colors:
@@ -37,24 +22,22 @@ class Colors:
 
 # Pixel characters
 PIXEL_FULL = '█'
-PIXEL_HALF = '▌'
 PIXEL_LIGHT = '░'
-SPINNER = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏']
 
 
 def print_logo():
     """Print ASCII art logo"""
     logo = f"""
 {Colors.CYAN}{Colors.BOLD}
-    ███████╗ ██████╗ ██████╗  █████╗ ██████╗ ██████╗ ███████╗██████╗ 
-    ██╔════╝██╔════╝██╔════╝ ██╔══██╗██╔══██╗██╔══██╗██╔════╝██╔══██╗
-    ███████╗██║     ██║  ███╗███████║██████╔╝██████╔╝█████╗  ██████╔╝
-    ╚════██║██║     ██║   ██║██╔══██║██╔═══╝ ██╔═══╝ ██╔══╝  ██╔══██╗
-    ███████║╚██████╗╚██████╔╝██║  ██║██║     ██║     ███████╗██║  ██║
-    ╚══════╝ ╚═════╝ ╚═════╝ ╚═╝  ╚═╝╚═╝     ╚═╝     ╚══════╝╚═╝  ╚═╝
-    
-    {Colors.YELLOW}Amazon Product Scraper {Colors.RESET}{Colors.GREEN}✓ PRO{Colors.RESET}{Colors.CYAN}
-    {Colors.RESET}"""
+    ███████╗ ██████╗██████╗  █████╗ ██████╗ ███████╗██████╗
+    ██╔════╝██╔════╝██╔══██╗██╔══██╗██╔══██╗██╔════╝██╔══██╗
+    ███████╗██║     ██████╔╝███████║██████╔╝█████╗  ██████╔╝
+    ╚════██║██║     ██╔══██╗██╔══██║██╔═══╝ ██╔══╝  ██╔══██╗
+    ███████║╚██████╗██║  ██║██║  ██║██║     ███████╗██║  ██║
+    ╚══════╝ ╚═════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝     ╚══════╝╚═╝  ╚═╝
+{Colors.RESET}
+    {Colors.YELLOW}list-scraper: the list of any page, on any site{Colors.RESET}
+"""
     print(logo)
 
 
@@ -73,32 +56,8 @@ def print_section(title):
     print(f"{Colors.YELLOW}{'-' * 60}{Colors.RESET}")
 
 
-def progress_bar(current, total, width=40, label=""):
-    """Draw a pixel-style progress bar"""
-    if total == 0:
-        percent = 100
-    else:
-        percent = int((current / total) * 100)
-    
-    filled = int((current / total) * width) if total > 0 else 0
-    bar = PIXEL_FULL * filled + PIXEL_LIGHT * (width - filled)
-    
-    return f"{label} [{Colors.GREEN}{bar}{Colors.RESET}] {percent}%"
-
-
-def loading_spinner(message="Loading"):
-    """Print a loading spinner"""
-    for i, frame in enumerate(SPINNER):
-        sys.stdout.write(f'\r{Colors.CYAN}{frame} {message}...{Colors.RESET}')
-        sys.stdout.flush()
-        if i < len(SPINNER) - 1:
-            time.sleep(0.1)
-
-
-def display_sites_menu():
+def display_sites_menu(AMAZON_SITES):
     """Display available Amazon sites and return user choice"""
-    print_logo()
-    
     sites_list = list(AMAZON_SITES.items())
     print(f"{Colors.BOLD}Available Amazon sites:{Colors.RESET}")
     print(f"{Colors.CYAN}{'-' * 50}{Colors.RESET}")
@@ -136,6 +95,26 @@ def display_sites_menu():
     return amazon_site
 
 
+def get_source():
+    """Ask what to scrape. Returns an address, or None for the Amazon search"""
+    print_logo()
+    print(f"{Colors.BOLD}What do you want to scrape?{Colors.RESET}")
+    print(f"  {Colors.CYAN}1.{Colors.RESET} Any site       {Colors.YELLOW}(paste the address of a page that shows a list){Colors.RESET}")
+    print(f"  {Colors.CYAN}2.{Colors.RESET} Amazon search  {Colors.YELLOW}(15 countries){Colors.RESET}\n")
+    answer = input(f"{Colors.MAGENTA}➤{Colors.RESET} Paste an address, or choose 1 or 2: ").strip()
+    if answer == '2':
+        return None
+    while '.' not in answer:
+        answer = input(f"{Colors.MAGENTA}➤{Colors.RESET} Address of the page: ").strip()
+    return answer
+
+
+def get_page_count():
+    """Ask how many pages to read"""
+    answer = input(f"{Colors.MAGENTA}➤{Colors.RESET} How many pages? {Colors.CYAN}(default: 1){Colors.RESET}: ").strip()
+    return max(1, int(answer)) if answer.isdigit() else 1
+
+
 def get_search_term():
     """Get search term from user"""
     search_term = input(f"{Colors.MAGENTA}➤{Colors.RESET} Enter search term {Colors.CYAN}(default: 'bicycle'){Colors.RESET}: ").strip()
@@ -161,6 +140,7 @@ def get_collection_mode():
     max_results = 20
     collect_all_pages = False
     target_page = None
+    start_page = 1
     
     if choice == '1':
         # Option 1: Number of items
@@ -200,8 +180,9 @@ def get_collection_mode():
                 if 1 <= start <= 7 and 1 <= end <= 7 and start <= end:
                     max_results = 10000
                     collect_all_pages = True
+                    start_page = start
                     target_page = end
-                    print(f"{Colors.GREEN}✓{Colors.RESET} Will collect all items from page 1 to page {Colors.BOLD}{end}{Colors.RESET}")
+                    print(f"{Colors.GREEN}✓{Colors.RESET} Will collect all items from page {start} to page {Colors.BOLD}{end}{Colors.RESET}")
                 else:
                     print(f"{Colors.YELLOW}⚠ Invalid range (1-7), using default (page 1){Colors.RESET}")
             except:
@@ -223,17 +204,17 @@ def get_collection_mode():
     else:
         print(f"{Colors.YELLOW}⚠ Invalid option '{choice}', using default (20 items){Colors.RESET}")
     
-    return max_results, collect_all_pages, target_page, choice
+    return max_results, collect_all_pages, target_page, start_page, choice
 
 
 def get_filtering_options(search_term):
     """Get filtering options from user"""
     print_section("DATA CLEANING OPTIONS")
-    print(f"  {Colors.CYAN}1.{Colors.RESET} Remove duplicates (same ASIN)")
+    print(f"  {Colors.CYAN}1.{Colors.RESET} Remove duplicates (same product)")
     print(f"  {Colors.CYAN}2.{Colors.RESET} Remove similar products (similar titles)")
     print(f"  {Colors.CYAN}3.{Colors.RESET} Filter by search term\n")
     
-    filter_term = input(f"{Colors.MAGENTA}➤{Colors.RESET} Filter term {Colors.CYAN}(default: '{search_term}'){Colors.RESET}: ").strip()
+    filter_term = input(f"{Colors.MAGENTA}➤{Colors.RESET} Filter term {Colors.CYAN}(default: {search_term or 'none'}){Colors.RESET}: ").strip()
     if not filter_term:
         filter_term = search_term
     print()
@@ -241,7 +222,7 @@ def get_filtering_options(search_term):
     # Get cleaning preferences
     clean_duplicates = input(f"{Colors.MAGENTA}➤{Colors.RESET} Remove exact duplicates? {Colors.CYAN}(y/n, default: y){Colors.RESET}: ").strip().lower() != 'n'
     clean_similar = input(f"{Colors.MAGENTA}➤{Colors.RESET} Remove similar products? {Colors.CYAN}(y/n, default: n){Colors.RESET}: ").strip().lower() == 'y'
-    filter_by_term = input(f"{Colors.MAGENTA}➤{Colors.RESET} Filter by '{filter_term}'? {Colors.CYAN}(y/n, default: y){Colors.RESET}: ").strip().lower() != 'n'
+    filter_by_term = bool(filter_term) and input(f"{Colors.MAGENTA}➤{Colors.RESET} Filter by '{filter_term}'? {Colors.CYAN}(y/n, default: y){Colors.RESET}: ").strip().lower() != 'n'
     
     # Price filter
     filter_price = input(f"{Colors.MAGENTA}➤{Colors.RESET} Filter by price? {Colors.CYAN}(y/n, default: n){Colors.RESET}: ").strip().lower() == 'y'
@@ -279,67 +260,9 @@ def get_filtering_options(search_term):
     }
 
 
-def apply_filters(products, filters):
-    """Apply filters to products"""
-    cleaned_products = products.copy()
-    
-    if filters['clean_duplicates']:
-        original_count = len(cleaned_products)
-        cleaned_products = remove_duplicates(cleaned_products)
-        removed = original_count - len(cleaned_products)
-        if removed > 0:
-            print(f"\n{Colors.YELLOW}⚙{Colors.RESET} Removed {Colors.BOLD}{removed}{Colors.RESET} duplicate products (ASIN-based)")
-    
-    if filters['clean_similar']:
-        original_count = len(cleaned_products)
-        cleaned_products = remove_similar_duplicates(cleaned_products)
-        removed = original_count - len(cleaned_products)
-        if removed > 0:
-            print(f"{Colors.YELLOW}⚙{Colors.RESET} Removed {Colors.BOLD}{removed}{Colors.RESET} similar products")
-    
-    if filters['filter_term']:
-        original_count = len(cleaned_products)
-        cleaned_products = filter_by_search_term(cleaned_products, filters['filter_term'])
-        removed = original_count - len(cleaned_products)
-        if removed > 0:
-            print(f"{Colors.YELLOW}⚙{Colors.RESET} Filtered out {Colors.BOLD}{removed}{Colors.RESET} products not matching '{Colors.MAGENTA}{filters['filter_term']}{Colors.RESET}'")
-        if len(cleaned_products) == 0:
-            print(f"{Colors.RED}✗{Colors.RESET} No products found matching '{Colors.MAGENTA}{filters['filter_term']}{Colors.RESET}'")
-    
-    if filters['min_price'] is not None or filters['max_price'] is not None:
-        original_count = len(cleaned_products)
-        cleaned_products = filter_by_price_range(
-            cleaned_products, 
-            filters['min_price'], 
-            filters['max_price']
-        )
-    if filters['min_price'] is not None or filters['max_price'] is not None:
-        original_count = len(cleaned_products)
-        cleaned_products = filter_by_price_range(
-            cleaned_products, 
-            filters['min_price'], 
-            filters['max_price']
-        )
-        removed = original_count - len(cleaned_products)
-        if removed > 0:
-            price_range = ""
-            if filters['min_price'] is not None:
-                price_range += f"min: {Colors.GREEN}{filters['min_price']}{Colors.RESET}"
-            if filters['max_price'] is not None:
-                if price_range:
-                    price_range += f", max: {Colors.GREEN}{filters['max_price']}{Colors.RESET}"
-                else:
-                    price_range += f"max: {Colors.GREEN}{filters['max_price']}{Colors.RESET}"
-            print(f"{Colors.YELLOW}⚙{Colors.RESET} Filtered out {Colors.BOLD}{removed}{Colors.RESET} products outside price range ({price_range})")
-    
-    if filters['min_rating'] is not None:
-        original_count = len(cleaned_products)
-        cleaned_products = filter_by_rating(cleaned_products, filters['min_rating'])
-        removed = original_count - len(cleaned_products)
-        if removed > 0:
-            print(f"{Colors.YELLOW}⚙{Colors.RESET} Filtered out {Colors.BOLD}{removed}{Colors.RESET} products with rating below {Colors.GREEN}{filters['min_rating']}{Colors.RESET}")
-    
-    return cleaned_products
+def print_removed(count, reason):
+    """Say what a filter has left out"""
+    print(f"{Colors.YELLOW}⚙{Colors.RESET} Removed {Colors.BOLD}{count}{Colors.RESET}: {reason}")
 
 
 def display_results(products):
@@ -351,93 +274,68 @@ def display_results(products):
         color = Colors.CYAN if i % 2 == 1 else Colors.MAGENTA
         
         print(f"{color}{PIXEL_FULL * 3}{Colors.RESET} [{Colors.BOLD}{i:03d}{Colors.RESET}] {Colors.BOLD}{p['title'][:55]}{Colors.RESET}")
-        print(f"     {Colors.GREEN}💰 Price:{Colors.RESET} {Colors.BOLD}{p['price']}{Colors.RESET}")
-        print(f"     {Colors.YELLOW}⭐ Rating:{Colors.RESET} {Colors.BOLD}{p['rating']}{Colors.RESET}")
-        print(f"     {Colors.BLUE}📦 ASIN:{Colors.RESET} {p['asin']}")
+        for name, text in (
+            ('price', f"{Colors.GREEN}💰 Price:{Colors.RESET}"),
+            ('rating', f"{Colors.YELLOW}⭐ Rating:{Colors.RESET}"),
+            ('asin', f"{Colors.BLUE}📦 ASIN:{Colors.RESET}") if 'asin' in p else ('url', f"{Colors.BLUE}🔗 Link:{Colors.RESET}"),
+        ):
+            if p[name] != 'N/A':
+                print(f"     {text} {Colors.BOLD}{p[name]}{Colors.RESET}")
         print()
 
 
-def main():
-    """
-    scrapperAmazon - Interactive Amazon Product Scraper
+def scrape_amazon_interactive(amazon):
+    """Amazon search, driven by the menus. Returns the products and the search term"""
+    amazon_site = display_sites_menu(amazon.AMAZON_SITES)
+    search_term = get_search_term()
+    max_results, collect_all_pages, target_page, start_page, choice = get_collection_mode()
     
-    An interactive command-line tool to scrape Amazon products across multiple countries.
-    Supports filtering, pagination, and data export to CSV.
-    """
-    scraper = None
-    
+    print(f"\n{Colors.BLUE}🚀 Starting scrape...{Colors.RESET}\n")
+    scraper = amazon.AmazonScraperSelenium(amazon_site=amazon_site)
     try:
-        # 1. Display sites and get user choice
-        amazon_site = display_sites_menu()
-        
-        # 2. Initialize scraper
-        print(f"{Colors.CYAN}⟳ Initializing scraper{Colors.RESET}...")
-        loading_spinner("Configuring")
-        scraper = AmazonScraperSelenium(amazon_site=amazon_site)
-        print(f"\r{Colors.GREEN}✓ Scraper initialized{Colors.RESET}          \n")
-        
-        # 3. Get search term
-        search_term = get_search_term()
-        
-        # 4. Get collection mode
-        max_results, collect_all_pages, target_page, choice = get_collection_mode()
-        
-        print(f"\n{Colors.BLUE}🚀 Starting scrape...{Colors.RESET}\n")
-        
-        # 5. Scrape Amazon
         products = scraper.scrape_amazon(
             search_query=search_term,
             max_results=max_results,
             collect_all_pages=collect_all_pages,
-            target_page=target_page if choice in ['2', '3', '4'] else None
+            target_page=target_page if choice in ['2', '3', '4'] else None,
+            start_page=start_page
         )
-        
-        # 6. Handle results
-        if products:
-            print(f"\n{Colors.CYAN}{PIXEL_FULL * 70}{Colors.RESET}")
-            print(f"{Colors.GREEN}✓ Collected {Colors.BOLD}{len(products)}{Colors.RESET}{Colors.GREEN} Products{Colors.RESET}")
-            print(f"{Colors.CYAN}{PIXEL_FULL * 70}{Colors.RESET}\n")
-            
-            # Get filtering options
-            filters = get_filtering_options(search_term)
-            
-            # Apply filters
-            cleaned_products = apply_filters(products, filters)
-            
-            # Display final results
-            if cleaned_products:
-                display_results(cleaned_products)
-                
-                # Save results
-                print(f"{Colors.BLUE}💾 Saving results{Colors.RESET}...")
-                loading_spinner("Saving")
-                scraper.save_csv(cleaned_products)
-                print(f"\r{Colors.GREEN}✓ Results saved to:{Colors.RESET} {Colors.BOLD}amazon_results.csv{Colors.RESET}    ")
-                print(f"{Colors.GREEN}✓ Total items saved:{Colors.RESET} {Colors.BOLD}{len(cleaned_products)}{Colors.RESET}\n")
-            else:
-                print(f"{Colors.YELLOW}⚠ No products remaining after filtering{Colors.RESET}")
-        
-        else:
-            print(f"{Colors.RED}✗ No products found{Colors.RESET}")
-    
-    except KeyboardInterrupt:
-        print(f"\n{Colors.YELLOW}⚠ User interruption{Colors.RESET}")
-        sys.exit(0)
-    
-    except Exception as e:
-        print(f"{Colors.RED}✗ Fatal error:{Colors.RESET} {e}")
-        logger.error(f"Fatal error: {e}")
-        raise
-    
     finally:
-        # Close browser
-        if scraper:
-            scraper.close()
-        
-        print(f"\n{Colors.CYAN}{PIXEL_FULL * 70}{Colors.RESET}")
-        print(f"{Colors.GREEN}✓ Scraping completed successfully!{Colors.RESET}")
-        print(f"{Colors.CYAN}{PIXEL_FULL * 70}{Colors.RESET}\n")
+        scraper.close()
+    return products, search_term
 
 
-if __name__ == "__main__":
-    main()
+def run_menus() -> int:
+    """All the menus, one after the other. Returns the exit code of the command"""
+    logging.getLogger(__package__).setLevel(logging.INFO)  # says what happens, page by page
+    url = get_source()
+    if url:
+        pages = get_page_count()
+        print(f"\n{Colors.BLUE}🚀 Starting scrape...{Colors.RESET}\n")
+        scraper = ListScraper()
+        products, search_term, output = scraper.scrape(url, max_pages=pages), "", "results.csv"
+        if not products:
+            print(f"{Colors.RED}✗ {scraper.ending}{Colors.RESET}")
+            return 1
+    else:
+        try:
+            from . import amazon  # needs Selenium, which the other sites do without
+        except ImportError:
+            print(f"{Colors.RED}✗ The Amazon search needs three more packages:{Colors.RESET} "
+                  "python -m pip install selenium webdriver-manager parsel")
+            return 1
+        (products, search_term), output = scrape_amazon_interactive(amazon), "amazon_results.csv"
+        if not products:
+            print(f"{Colors.RED}✗ No products found{Colors.RESET}")
+            return 1
+    print(f"\n{Colors.GREEN}✓ Collected {Colors.BOLD}{len(products)}{Colors.RESET}{Colors.GREEN} items{Colors.RESET}\n")
+    
+    products = apply_filters(products, get_filtering_options(search_term), print_removed)
+    if not products:
+        print(f"{Colors.YELLOW}⚠ No products remaining after filtering{Colors.RESET}")
+        return 1
+    display_results(products)
+    if not save_csv(products, output):
+        return 1
+    print(f"{Colors.GREEN}✓ {len(products)} items saved to:{Colors.RESET} {Colors.BOLD}{output}{Colors.RESET}\n")
+    return 0

@@ -1,139 +1,52 @@
-# Contributing to scrapperAmazon 🤝
+# Contributing
 
-First off, thank you for considering contributing to scrapperAmazon! It's people like you that make scrapperAmazon such a great tool.
+Thank you for your help. Two kinds of help are the most useful.
 
-## Code of Conduct
+## A page that is badly read
 
-This project adheres to the Contributor Covenant. By participating, you are expected to uphold this code. Please report unacceptable behavior to your.email@example.com.
+Open an [issue](https://github.com/amen-hadded/list-scraper/issues) with:
 
-## How Can I Contribute?
+- the address of the page;
+- what you expected: the number of entries, the title and the price of the first one;
+- what you got: the first lines of the file, or the message of the program;
+- your system, and what `list-scraper --version` says.
 
-### Reporting Bugs 🐛
+## A change in the code
 
-Before creating bug reports, please check the issue list as you might find out that you don't need to create one. When you are creating a bug report, please include as many details as possible:
-
-- **Use a clear and descriptive title**
-- **Describe the exact steps which reproduce the problem**
-- **Provide specific examples to demonstrate the steps**
-- **Describe the behavior you observed after following the steps**
-- **Explain which behavior you expected to see instead and why**
-- **Include screenshots/error messages if possible**
-- **Include your environment details** (OS, Python version, etc.)
-
-### Suggesting Enhancements 💡
-
-Enhancement suggestions are tracked as GitHub issues. When creating an enhancement suggestion, please include:
-
-- **Use a clear and descriptive title**
-- **Provide a step-by-step description of the suggested enhancement**
-- **Provide specific examples to demonstrate the steps**
-- **Describe the current behavior and expected behavior**
-- **Explain why this enhancement would be useful**
-
-### Pull Requests 🔄
-
-- Fill in the required template
-- Follow the Python styleguides
-- Include appropriate test cases
-- End all files with a newline
-- Update documentation accordingly
-
-## Styleguides
-
-### Git Commit Messages
-
-- Use the present tense ("Add feature" not "Added feature")
-- Use the imperative mood ("Move cursor to..." not "Moves cursor to...")
-- Limit the first line to 72 characters or less
-- Reference issues and pull requests liberally after the first line
-- Consider starting the commit message with an emoji:
-  - 🎨 `:art:` when improving the format/structure of the code
-  - ⚡ `:zap:` when improving performance
-  - 📝 `:memo:` when writing docs
-  - 🐛 `:bug:` when fixing a bug
-  - ✨ `:sparkles:` when adding a feature
-  - 🚀 `:rocket:` when deploying stuff
-  - 🔒 `:lock:` when dealing with security
-
-Example:
-
-```
-:memo: Update README with installation instructions
+```bash
+git clone https://github.com/amen-hadded/list-scraper.git
+cd list-scraper
+python -m pip install -e ".[dev,amazon]"
+python -m pytest
 ```
 
-### Python Styleguide
+- **No reading rule for a given site.** A change must make the program understand more pages, not one page. Only `knowledge.txt` names sites: where to look, never how to read.
+- **What the program respects is not negotiable:** `robots.txt`, the pace of the site, and its refusals. The program never answers a check in place of a person, and never hides what it is.
+- **A test with each correction:** the smallest page that shows the problem, written in the test itself. The tests use neither the internet nor a browser.
+- Python 3.8 must be able to run it. PEP 8, lines of 120 characters at most, and a docstring where the name does not say it all.
+- Commit messages in the present tense and in the imperative ("Read prices with three decimals"), 72 characters at most on the first line.
 
-- Use [PEP 8](https://www.python.org/dev/peps/pep-0008/)
-- Use meaningful variable names
-- Add docstrings to all modules, classes, and functions
-- Use type hints where appropriate
-- Maximum line length: 100 characters
+| File | What it does |
+| --- | --- |
+| `extract.py` | finds the list in the page and reads its entries |
+| `values.py` | reads prices and ratings, whatever the country |
+| `navigate.py` | finds the next page and the search box |
+| `robots.py` | reads the `robots.txt` of a site |
+| `scraper.py` | goes from page to page, at the pace of the site |
+| `embedded.py`, `items.py` | reads the data that the scripts of a page carry, and compares lists |
+| `guards.py`, `kinds.py`, `kinds.json` | recognize checks, sign-in pages, refusals and "no result" |
+| `agent.py`, `knowledge.txt` | decides what to do when a site gives nothing |
+| `popup.py` | shows a site to the person, and reads what is on the screen |
+| `features.py`, `history.py`, `rates.py` | brand and memory, price changes, currencies |
+| `files.py`, `saved.py` | writes files, and reads saved pages |
+| `training/` | trains the model of `kinds.json` |
+| `server.py`, `page/` | the window |
+| `filters.py` | filters and sorts |
+| `cli.py`, `menu.py` | the command, and its menus |
+| `amazon.py` | the Amazon search |
 
-Example:
+The window has no dependency and nothing to build: edit the files of `list_scraper/page/`, then load the page again. Each sentence it shows is in `words.js`, in English and in French.
 
-```python
-def scrape_products(query: str, country: str = None) -> list:
-    """
-    Scrape Amazon products for a given query.
+## A new version
 
-    Args:
-        query: The search query string
-        country: Optional country code (e.g., 'US', 'FR')
-
-    Returns:
-        A list of product dictionaries
-    """
-    # Your code here
-    pass
-```
-
-## Development Setup
-
-1. Fork the repository
-2. Clone your fork locally
-3. Create a virtual environment:
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
-4. Install dependencies:
-   ```bash
-   pip install -e ".[dev]"
-   ```
-5. Create a feature branch:
-   ```bash
-   git checkout -b feature/your-feature-name
-   ```
-
-## Testing
-
-Before submitting a pull request, please ensure:
-
-- Your code follows PEP 8 style guidelines
-- All functions have docstrings
-- You've tested your changes locally
-- You haven't broken any existing functionality
-
-## Documentation
-
-- Update README.md if you add new features
-- Update docstrings if you modify functions
-- Add comments for complex logic
-- Include usage examples for new features
-
-## Release Process
-
-Only maintainers can release new versions, but here's how it works:
-
-1. Update version number in `setup.py` and `__init__.py`
-2. Update `CHANGELOG.md` with new features and fixes
-3. Tag the release in git: `git tag v1.0.0`
-4. Push the tag: `git push origin v1.0.0`
-
-## Questions?
-
-Feel free to open an issue with the question tag, and we'll be happy to help!
-
----
-
-**Thanks for contributing to scrapperAmazon!** 🙌
+Change `VERSION` in `list_scraper/scraper.py` and the list of versions in the README, then tag the commit: `git tag v2.0.0`.

@@ -1,1 +1,1 @@
-"""Tests for scrapperAmazon package."""
+"""Tests for list-scraper."""

@@ -1,5 +1,5 @@
 """
-Core scraper module for Amazon product scraping
+Amazon search in 15 countries, driven with Selenium
 """
 
 import time
@@ -7,13 +7,11 @@ import random
 import logging
 import re
 import requests
-import json
-import csv
-from difflib import SequenceMatcher
-from pathlib import Path
+from urllib.parse import quote_plus
 
 # Imports Selenium
 from selenium import webdriver
+from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
@@ -22,12 +20,20 @@ from selenium.webdriver.chrome.service import Service
 from webdriver_manager.chrome import ChromeDriverManager
 from parsel import Selector
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s'
-)
+from .files import save_csv
+from .values import parse_rating
+
 logger = logging.getLogger(__name__)
+
+# Pause between two pages, in seconds. This is the only deliberate delay:
+# it keeps the request rate reasonable for the site.
+PAGE_DELAY = (2, 5)
+
+# How long to wait for the results to appear, in seconds
+RESULTS_TIMEOUT = 15
+
+RESULT_CARD = '[data-component-type="s-search-result"]'
+CAPTCHA_FORM = 'form[action*="validateCaptcha"]'
 
 # Country-to-domain mapping for Amazon
 AMAZON_SITES = {
@@ -130,6 +136,9 @@ class AmazonScraperSelenium:
         # Disable images for faster loading
         options.add_argument("--blink-settings=imagesEnabled=false")
         
+        # Do not wait for the images, ads and trackers of the page
+        options.page_load_strategy = "eager"
+        
         # Window size (human-like)
         options.add_argument("--window-size=1920,1080")
         
@@ -152,7 +161,7 @@ class AmazonScraperSelenium:
         
         logger.info("Chrome driver configured (anti-detection)")
     
-    def scrape_amazon(self, search_query: str, max_results: int = 10, collect_all_pages: bool = False, target_page: int = None):
+    def scrape_amazon(self, search_query: str, max_results: int = 10, collect_all_pages: bool = False, target_page: int = None, start_page: int = 1):
         """
         Scrape Amazon for a given search with pagination support
         
@@ -161,6 +170,7 @@ class AmazonScraperSelenium:
             max_results: Number of products to extract (ignored if target_page is set)
             collect_all_pages: If True, collect from all pages up to max_results
             target_page: If set, collect all items up to this page (1-7)
+            start_page: First page to load (default: 1)
             
         Returns:
             List of products
@@ -168,13 +178,15 @@ class AmazonScraperSelenium:
         
         all_products = []
         current_page_url = None
-        page_number = 1
+        page_number = start_page
         
         try:
             # 1. Build URL with appropriate Amazon domain
-            search_query_encoded = search_query.replace(" ", "+")
+            search_query_encoded = quote_plus(search_query)
             domain = self.site_info['domain']
             current_page_url = f"https://www.{domain}/s?k={search_query_encoded}"
+            if start_page > 1:
+                current_page_url += f"&page={start_page}"
             
             logger.info(f"Accessing: {current_page_url}")
             
@@ -186,32 +198,28 @@ class AmazonScraperSelenium:
                 # 2. Load the page
                 self.driver.get(current_page_url)
                 
-                # Realistic pause (human reading page)
-                time.sleep(random.uniform(3, 7))
-                
                 # 3. Wait for results to load
                 try:
-                    wait = WebDriverWait(self.driver, 15)
-                    wait.until(EC.presence_of_all_elements_located(
-                        (By.CSS_SELECTOR, '[data-component-type="s-search-result"]')
-                    ))
-                except:
-                    # Fallback: just wait
-                    time.sleep(5)
+                    WebDriverWait(self.driver, RESULTS_TIMEOUT).until(
+                        EC.presence_of_element_located(
+                            (By.CSS_SELECTOR, f"{RESULT_CARD}, {CAPTCHA_FORM}")
+                        )
+                    )
+                except TimeoutException:
+                    logger.warning("No results appeared before the timeout")
+                
+                # 4. Get the HTML and parse it once
+                selector = Selector(text=self.driver.page_source)
+                
+                if selector.css(CAPTCHA_FORM):
+                    logger.warning("Amazon is asking for a CAPTCHA, stopping here. Try again later.")
+                    break
                 
                 logger.info(f"Page {page_number} loaded, extracting products...")
                 
-                # Simulate human scrolling
-                for _ in range(3):
-                    self.driver.execute_script("window.scrollBy(0, 300)")
-                    time.sleep(random.uniform(1, 2))
-                
-                # 4. Get the HTML
-                html = self.driver.page_source
-                
-                # 5. Parse with Parsel
-                remaining = max_results - len(all_products)
-                page_products = self._extract_products(html, remaining)
+                # 5. Extract the products (no limit when collecting whole pages)
+                remaining = None if use_page_limit else max_results - len(all_products)
+                page_products = self._extract_products(selector, remaining)
                 all_products.extend(page_products)
                 
                 logger.info(f"Collected {len(all_products)} products so far")
@@ -227,12 +235,12 @@ class AmazonScraperSelenium:
                     should_continue = collect_all_pages and len(all_products) < max_results
                 
                 if should_continue:
-                    next_page_url = self._get_next_page_url(html)
+                    next_page_url = self._get_next_page_url(selector)
                     if next_page_url:
                         current_page_url = next_page_url
                         page_number += 1
                         logger.info(f"Moving to page {page_number}...")
-                        time.sleep(random.uniform(2, 5))
+                        time.sleep(random.uniform(*PAGE_DELAY))
                     else:
                         logger.info("No next page available")
                         break
@@ -245,19 +253,17 @@ class AmazonScraperSelenium:
             logger.error(f"Error: {e}")
             return all_products
     
-    def _get_next_page_url(self, html: str) -> str:
+    def _get_next_page_url(self, selector: Selector) -> str:
         """
         Extracts the URL of the next page from pagination
         
         Args:
-            html: HTML content of the current page
+            selector: Parsed HTML of the current page
             
         Returns:
             URL of next page or None if not available
         """
         try:
-            selector = Selector(text=html)
-            
             # Look for next page link in pagination
             # Pattern: a tag with s-pagination-next class
             next_links = selector.css('a.s-pagination-next::attr(href)').getall()
@@ -271,16 +277,6 @@ class AmazonScraperSelenium:
                 logger.info(f"Found next page: {next_url}")
                 return next_url
             
-            # Alternative: look for page buttons and get next available
-            page_buttons = selector.css('a.s-pagination-button::attr(href)').getall()
-            if page_buttons:
-                next_url = page_buttons[0]
-                domain = self.site_info['domain']
-                if not next_url.startswith('http'):
-                    next_url = f"https://www.{domain}{next_url}"
-                logger.info(f"Found next page via pagination: {next_url}")
-                return next_url
-            
             logger.info("No next page found")
             return None
             
@@ -288,14 +284,13 @@ class AmazonScraperSelenium:
             logger.error(f"Error extracting next page URL: {e}")
             return None
     
-    def _extract_products(self, html: str, max_results: int) -> list:
-        """Extracts products from HTML"""
+    def _extract_products(self, selector: Selector, max_results: int = None) -> list:
+        """Extracts products from a parsed page (all of them if max_results is None)"""
         
-        selector = Selector(text=html)
         products = []
         
         # Find product cards
-        cards = selector.css('[data-component-type="s-search-result"]')
+        cards = selector.css(RESULT_CARD)
         logger.info(f"{len(cards)} products found on this page")
         
         for idx, card in enumerate(cards[:max_results], 1):
@@ -309,29 +304,29 @@ class AmazonScraperSelenium:
                 
                 # Rating
                 rating_text = card.css(".a-icon-alt::text").get()
-                rating = rating_text.split()[0] if rating_text else "N/A"
+                rating = parse_rating(rating_text)
                 
                 # ASIN
                 asin = card.attrib.get("data-asin", "N/A")
                 
-                # URL - Use appropriate Amazon domain
-                href = card.css("a.a-link-normal.s-no-outline::attr(href)").get()
+                # URL - Short canonical link, built from the ASIN when there is one
                 domain = self.site_info['domain']
-                url = href if href and href.startswith("http") else f"https://www.{domain}{href}" if href else "N/A"
+                if asin and asin != "N/A":
+                    url = f"https://www.{domain}/dp/{asin}"
+                else:
+                    href = card.css("a.a-link-normal.s-no-outline::attr(href)").get()
+                    url = href if href and href.startswith("http") else f"https://www.{domain}{href}" if href else "N/A"
                 
                 product = {
                     "asin": asin,
                     "title": title,
                     "price": price,
                     "rating": rating,
-                    "url": url[:100]
+                    "url": url
                 }
                 
                 products.append(product)
                 logger.info(f"[{idx}] {title[:60]}... | {price}")
-                
-                # Random pause for each product
-                time.sleep(random.uniform(0.5, 1.5))
                 
             except Exception as e:
                 logger.error(f"  Extraction error [{idx}]: {e}")
@@ -388,19 +383,12 @@ class AmazonScraperSelenium:
                 if price_pattern:
                     return f"{price_pattern.group(1).strip()} {currency}"
             
-            # Strategy 5: Look for numbers with comma or period only
-            numbers = re.findall(r"[\d]{2,4}[\s.,]*[\d]{0,2}", all_text)
-            if numbers:
-                price_candidate = numbers[0].strip()
-                if len(price_candidate) > 2:
-                    return f"{price_candidate} {currency}"
-            
-            # Strategy 6: Look in data-attributes
+            # Strategy 5: Look in data-attributes
             price_attr = card.attrib.get("data-price", None)
             if price_attr:
                 return f"{price_attr} {currency}"
             
-            # Strategy 7: Look in div.a-price-range
+            # Strategy 6: Look in div.a-price-range
             range_price = card.css(".a-price-range::text").get()
             if range_price:
                 return range_price.strip()
@@ -414,140 +402,9 @@ class AmazonScraperSelenium:
     
     def save_csv(self, products: list, filename: str = "amazon_results.csv"):
         """Saves results to CSV"""
-        
-        if not products:
-            logger.warning("No products to save")
-            return
-        
-        try:
-            # Create output directory if it doesn't exist
-            output_path = Path(filename)
-            output_path.parent.mkdir(parents=True, exist_ok=True)
-            
-            with open(filename, "w", newline="", encoding="utf-8") as f:
-                writer = csv.DictWriter(f, fieldnames=products[0].keys())
-                writer.writeheader()
-                writer.writerows(products)
-            
-            logger.info(f"Results saved: {filename}")
-            
-        except Exception as e:
-            logger.error(f"CSV save error: {e}")
+        save_csv(products, filename)
     
     def close(self):
         """Closes the browser"""
         if self.driver:
             self.driver.quit()
-
-
-# Utility functions for filtering and processing
-
-def remove_duplicates(products: list) -> list:
-    """Remove duplicate products based on ASIN"""
-    seen = set()
-    unique = []
-    for p in products:
-        asin = p.get('asin', '')
-        if asin and asin not in seen:
-            seen.add(asin)
-            unique.append(p)
-    return unique
-
-
-def filter_by_search_term(products: list, search_term: str) -> list:
-    """Filter products that contain search term in title"""
-    filtered = []
-    search_lower = search_term.lower()
-    
-    for p in products:
-        title = p.get('title', '').lower()
-        if search_lower in title:
-            filtered.append(p)
-    
-    return filtered
-
-
-def remove_similar_duplicates(products: list, threshold: float = 0.85) -> list:
-    """Remove products with very similar titles (likely duplicates)"""
-    if not products:
-        return products
-    
-    unique = [products[0]]
-    
-    for current in products[1:]:
-        is_duplicate = False
-        current_title = current.get('title', '').lower()
-        
-        for existing in unique:
-            existing_title = existing.get('title', '').lower()
-            similarity = SequenceMatcher(None, current_title, existing_title).ratio()
-            
-            if similarity >= threshold:
-                is_duplicate = True
-                break
-        
-        if not is_duplicate:
-            unique.append(current)
-    
-    return unique
-
-
-def extract_price_value(price_str: str) -> float:
-    """Extract numeric price from price string"""
-    try:
-        # Remove currency symbols and extra spaces
-        cleaned = re.sub(r'[^\d.,]', '', price_str)
-        # Replace comma with period for decimal
-        cleaned = cleaned.replace(',', '.')
-        # Get only the number part
-        match = re.search(r'\d+\.?\d*', cleaned)
-        if match:
-            return float(match.group())
-    except:
-        pass
-    return float('inf')  # Return infinity if can't parse
-
-
-def filter_by_price_range(products: list, min_price: float = None, max_price: float = None) -> list:
-    """Filter products by price range"""
-    if not products or (min_price is None and max_price is None):
-        return products
-    
-    filtered = []
-    for p in products:
-        price_str = p.get('price', 'N/A')
-        if price_str == 'N/A':
-            continue
-        
-        price_value = extract_price_value(price_str)
-        
-        # Check if price is within range
-        if min_price is not None and price_value < min_price:
-            continue
-        if max_price is not None and price_value > max_price:
-            continue
-        
-        filtered.append(p)
-    
-    return filtered
-
-
-def filter_by_rating(products: list, min_rating: float = None) -> list:
-    """Filter products by minimum rating"""
-    if not products or min_rating is None:
-        return products
-    
-    filtered = []
-    for p in products:
-        rating_str = p.get('rating', 'N/A')
-        if rating_str == 'N/A':
-            continue
-        
-        try:
-            rating_value = float(rating_str)
-            if rating_value >= min_rating:
-                filtered.append(p)
-        except:
-            continue
-    
-    return filtered

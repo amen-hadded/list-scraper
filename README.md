@@ -1,362 +1,163 @@
-# scrapperAmazon 🛒
+# list-scraper
 
-A powerful, easy-to-use CLI tool to scrape Amazon products across multiple countries. Built with Python, Selenium, and Click.
+**The page shows a list: products, prices, ads, articles, rankings. You want it in a table.**
 
-![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)
-![License](https://img.shields.io/badge/License-MIT-green.svg)
-![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)
-<img width="910" height="831" alt="image" src="https://github.com/user-attachments/assets/c5509cc1-5e36-4629-a732-d6fa3dad00f7" />
+Type the address of a site, and what you look for. The program finds the list, reads it with its pictures, prices and ratings, and hands it to you to filter, to compare and to save. There is no reading rule to write, whatever the site.
 
+[![MIT licence](https://img.shields.io/badge/licence-MIT-0b57a4)](#licence)
+[![Python 3.8 or later](https://img.shields.io/badge/python-3.8_or_later-0b57a4)](#try-it)
+[![The page speaks English and French](https://img.shields.io/badge/page-English%2C_Fran%C3%A7ais-0b57a4)](#in-a-window)
 
-## Features ✨
+![The window: the address and the words at the top, filters on the left, and the results as a grid of pictures with their prices](docs/window.webp)
 
-- 🌍 **Multi-country Support**: Scrape from 15+ Amazon domains (US, FR, DE, UK, JP, etc.)
-- 🤖 **Anti-Detection**: Uses Selenium with anti-bot headers and realistic user behavior
-- 📊 **Advanced Filtering**: Filter by price, rating, search term, and more
-- 📄 **CSV Export**: Save results to CSV format for analysis
-- 🧹 **Data Cleaning**: Remove duplicates and similar products automatically
-- ⚡ **Pagination Support**: Scrape multiple pages with configurable limits
-- 🖥️ **Cross-Platform**: Works on Windows, macOS, and Linux
-- 🔧 **Easy to Use**: Simple CLI with helpful commands and examples
+| | |
+|---:|:---|
+| **0** | reading rule written for a given site |
+| **3,314&nbsp;of&nbsp;3,314** | titles read on 62 saved pages: shops, ads, recipes, films, rankings, tables, from many countries and in many writings |
 
-## Requirements 📋
+<sub>The program was corrected on these same 62 pages, so expect less on a new one. On the last 23, before any correction, 8 pages were read without a mistake, with 94 % of the titles and 67 % of the prices.</sub>
 
-- Python 3.8 or higher
-- Chrome/Chromium browser installed
-- Internet connection
+## Try it
 
-## Installation 🚀
-
-### Option 1: Install from GitHub (Recommended)
+You need [Python](https://www.python.org/downloads/) 3.8 or later. On Windows, the [step by step guide](WINDOWS_GUIDE.md) starts from there.
 
 ```bash
-# Clone the repository
-git clone https://github.com/amen-hadded/scrapperamazon.git
-cd scrapperamazon
-
-# Install in development mode (recommended for development)
-pip install -e .
-
-# Or install normally
-pip install .
+git clone https://github.com/amen-hadded/list-scraper.git
+cd list-scraper
+python -m pip install .
+list-scraper
 ```
 
-### Option 2: Install from PyPI (when available)
+If the command is not found, `python -m list_scraper` does the same. So far, the project has only been tried on Windows 11, with Python 3.12.
+
+## In a window
+
+`list-scraper` alone opens a page in your browser. It is served by your computer, to your computer only.
+
+- **Filter.** Price, rating, words, and what the titles say: brand, memory, storage, screen, year, area...
+- **Compare several sites.** Their results share one table. The same product is recognized from one site to another, and the lowest price is shown.
+- **Choose one currency.** The rates come from [exchangerate-api.com](https://www.exchangerate-api.com), once a day, and only if you ask for it.
+- **See what changed.** Search again another day: new results and price changes are marked.
+- **Save.** Excel, CSV, JSON, or a copy to paste in a spreadsheet. Tick some results to keep only these.
+- **Use a page that is already open.** Select it all in your browser (Ctrl+A), copy it (Ctrl+C), and paste it in the window (Ctrl+V). A saved page works too.
+
+The pictures come straight from the sites.
+
+## When a site gives nothing
+
+A small agent decides what to do next, without asking you anything: the words in the language of the site, fewer words, a category about them, the home page. Then it looks on other sites that let programs read them. These results always bear the name of the site they come from.
+
+It is not a large language model, and it needs neither an account nor a key: rules, a list of words and sites ([knowledge.txt](list_scraper/knowledge.txt)), and a small text classifier trained for this project ([training](training/)) that tells a refusal, a sign-in page or "no result" from an ordinary page. On 30 saved pages of this kind it recognized all 30, with no false alarm on 80 ordinary pages; its settings were chosen with these same pages.
+
+Some sites do not show their lists to programs. The window then asks you:
+
+- **Open the site.** Its real page opens in Chrome or Edge. If the site asks you something, such as a "Continue" button, **you answer it**. The program never does it in your place, and hides nothing from the site. As soon as the list is on the screen, it is read and the window closes: one page each time you ask for one.
+- **Look elsewhere.** The agent searches on other sites.
+
+> **Your responsibility.** Opening such a site and taking its list is your decision. Check its conditions of use first: some forbid any automatic reading, even of a page that you opened yourself. What you read, and what you do with it (personal data, copyright), is your responsibility, and not that of the author.
+
+## In a terminal
 
 ```bash
-pip install scrapperAmazon
+list-scraper https://books.toscrape.com/ --max 8 --max-price 30 --min-rating 4 --sort price -o books.csv
 ```
 
-### Option 3: Install from requirements.txt
+```
+1  Sophie's World                                                                         £15.94  5
+2  Set Me Free                                                                            £17.46  5
+3  The Four Agreements: A Practical Guide to Personal Freedom                             £17.66  5
+4  Shakespeare's Sonnets                                                                  £20.66  4
+5  The Boys in the Boat: Nine Americans and Their Epic Quest for Gold at the 1936 Berli…  £22.60  4
+6  #HigherSelfie: Wake Up Your Life. Free Your Soul. Find Your Tribe.                     £23.11  5
+7  The Elephant Tree                                                                      £23.82  5
+8  Chase Me (Paris Nights #2)                                                             £25.27  5
 
-```bash
-git clone https://github.com/amen-hadded/scrapperamazon.git
-cd scrapperamazon
-
-# Create virtual environment (optional but recommended)
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Install the package
-pip install -e .
+8 items saved in books.csv
 ```
 
-## Quick Start 🎯
+| Option | What it does |
+|:---|:---|
+| `-n`, `--max N` | reads as many pages as needed for N items that match |
+| `-p`, `--pages N` | reads N pages (1 by default) |
+| `-s`, `--search WORDS` | uses the search box of the site first, and drops what is off topic |
+| `--contains TEXT` | keeps the titles with this text |
+| `--min-price`, `--max-price`, `--min-rating` | keep a range |
+| `--sort` | `price`, `price-desc`, `rating` or `title` |
+| `--list N` | reads the second list of the page, the third... |
+| `--card CSS` | gives the selector of one entry, when the automatic choice is wrong |
+| `--stay` | never reads another site when this one gives nothing |
+| `--open` | opens the site in a window, where you answer what it asks |
+| `--no-open` | without an address: does not open the window by itself |
+| `-o`, `--output FILE` | a `.csv`, `.xlsx` or `.json` file (`results.csv` by default) |
+| `--menu` | asks everything step by step, Amazon search included |
 
-### Basic Usage
+Several addresses can be given at once: different sites are read at the same time, one site is never asked twice at once.
 
-Run the interactive CLI:
-
-```bash
-# Launch interactive mode
-python -m scrapperamazon.cli
-
-# Or using the installed command (if PATH is configured)
-scrapperAmazon
-```
-
-The tool will guide you through:
-
-1. Select your Amazon region (15 countries available)
-2. Enter search query
-3. Choose collection mode (items, pages, range, all, or default)
-4. Apply optional filters (duplicates, similar products, price, rating, terms)
-5. View results and save to CSV
-
-## Usage Examples 📚
-
-### 1. Interactive Mode (Recommended)
-
-```bash
-python -m scrapperamazon.cli
-```
-
-The tool launches with a beautiful interactive menu:
-
-- Select country from 15 Amazon domains
-- Enter your search query
-- Choose how many products to collect
-- Apply filters (price, rating, duplicates, etc.)
-- View results with colors and emojis
-- Save to CSV
-
-### 2. Using as Python Library
+## In Python
 
 ```python
-from scrapperamazon import AmazonScraperSelenium, remove_duplicates, filter_by_price_range
+from list_scraper import ListScraper, save_csv
 
-# Create scraper
-scraper = AmazonScraperSelenium(amazon_site="https://amazon.com")
-
-# Scrape products
-products = scraper.scrape_amazon("laptop", max_results=20)
-
-# Apply filters
-products = remove_duplicates(products)
-products = filter_by_price_range(products, min_price=500, max_price=1500)
-
-# Save to CSV
-scraper.save_csv(products, "laptops.csv")
+scraper = ListScraper()
+books = scraper.scrape("https://books.toscrape.com/", max_results=40, filters={"max_price": 30})
+print(books[0]["title"], books[0]["amount"], scraper.ending)
+save_csv(books, "books.csv")
 ```
 
-### 3. Advanced Python Usage
+Each item has a `title`, a `price` as it is written, an `amount` (the price as a number), a `rating`, a `url`, an `image` and `details`. A table keeps its own columns too. `Agent` is used in the same way, and looks elsewhere when a site gives nothing. More in the [examples](examples/).
 
-```python
-from scrapperamazon import AmazonScraperSelenium
-from scrapperamazon import (
-    remove_duplicates,
-    remove_similar_duplicates,
-    filter_by_search_term,
-    filter_by_price_range,
-    filter_by_rating
-)
+## How it finds the list
 
-# Multi-page scraping with all filters
-scraper = AmazonScraperSelenium(amazon_site="https://amazon.de")
-products = scraper.scrape_amazon("headphones", max_results=100, collect_all_pages=True)
+1. The page is simply downloaded. A list is something that repeats: the program groups the blocks that sit at the same place, and marks each group by what its blocks hold, such as a price, a picture, a rating, a link or a title. Menus, footers and sliding banners are put aside.
+2. The best groups are really read, then compared. A price crossed out, a delivery fee or "16 GB" is not taken for the price. `1 299,99 €`, `$1,299.99` and `1 299,000 DT` are understood.
+3. What the site publishes for search engines (JSON-LD) fills the gaps.
+4. The next page is found by its link, its number or its arrow, and the list is looked for at the same place, until nothing new comes.
+5. When the scripts of the page draw its list, it is read in the data they carry, or at the address where they get it.
 
-# Clean and filter
-products = remove_duplicates(products)
-products = remove_similar_duplicates(products, threshold=0.85)
-products = filter_by_price_range(products, min_price=30, max_price=200)
-products = filter_by_rating(products, min_rating=4.0)
+## What it respects
 
-scraper.save_csv(products, "results/headphones_filtered.csv")
-scraper.close()
-```
+- The `robots.txt` of each site is followed, with its wildcards and its delays ([RFC 9309](https://www.rfc-editor.org/rfc/rfc9309)).
+- One request at a time to a site, its pages at least one second apart, and slower if the site is slow.
+- It says its name, `list-scraper`. It does not log in, and does not answer the checks of the sites. After a refusal, it stops asking.
 
-## Supported Countries 🌐
+## What it keeps
 
-The tool supports the following Amazon domains:
+Everything stays on your computer, in `%LOCALAPPDATA%\list-scraper` on Windows, `~/Library/Application Support/list-scraper` on macOS, `~/.local/share/list-scraper` elsewhere: past prices, exchange rates, what the agent has learnt, and the browser profile of the window (`browser`, over 100 MB, with the sign-ins you made there). Delete this folder to forget it all.
 
-| Code | Domain        | Locale | Currency |
-| ---- | ------------- | ------ | -------- |
-| US   | amazon.com    | en_US  | $        |
-| GB   | amazon.co.uk  | en_GB  | £        |
-| FR   | amazon.fr     | fr_FR  | €        |
-| DE   | amazon.de     | de_DE  | €        |
-| IT   | amazon.it     | it_IT  | €        |
-| ES   | amazon.es     | es_ES  | €        |
-| CA   | amazon.ca     | en_CA  | $        |
-| BR   | amazon.com.br | pt_BR  | R$       |
-| JP   | amazon.co.jp  | ja_JP  | ¥        |
-| IN   | amazon.in     | en_IN  | ₹        |
-| AU   | amazon.com.au | en_AU  | $        |
-| SE   | amazon.se     | sv_SE  | kr       |
-| NL   | amazon.nl     | nl_NL  | €        |
-| BE   | amazon.be     | fr_BE  | €        |
-| PL   | amazon.pl     | pl_PL  | zł       |
+When the agent looks elsewhere, your words are sent to these other sites, as any search would be.
 
-List all supported countries:
+## Limits
+
+- Many large shops do not let programs in. The agent knows few open shops in some countries, and none in the United States.
+- The window of a site has been tried on an imitation of a "Continue" page, not on every site that has one.
+- What is drawn in a picture is not read.
+- In the terminal, prices in several currencies are compared as plain numbers.
+
+## Amazon search
+
+This is where the project started, and it works in another way: it drives Chrome with Selenium, presents itself as an ordinary browser, and waits 2 to 5 seconds between pages. The rules above do not apply to it. Check the conditions of use of Amazon first. Since version 2, it has only been checked on saved pages.
 
 ```bash
-scrapperAmazon list-countries
+python -m pip install ".[amazon]"
+list-scraper --menu
 ```
 
-## Interactive CLI Guide 📖
+Choose 2, then a country: France, Germany, Italy, Spain, United Kingdom, United States, Canada, Brazil, Japan, India, Australia, Sweden, Netherlands, Belgium or Poland. From Python, see [example 4](examples/example_4_amazon.py).
 
-When you run `python -m scrapperamazon.cli`, you'll see:
-
-```
-    ███████╗ ██████╗ ██████╗  █████╗ ██████╗ ██████╗ ███████╗██████╗
-    ██╔════╝██╔════╝██╔════╝ ██╔══██╗██╔══██╗██╔══██╗██╔════╝██╔══██╗
-    ███████╗██║     ██║  ███╗███████║██████╔╝██████╔╝█████╗  ██████╔╝
-    ╚════██║██║     ██║   ██║██╔══██║██╔═══╝ ██╔═══╝ ██╔══╝  ██╔══██╗
-    ███████║╚██████╗╚██████╔╝██║  ██║██║     ██║     ███████╗██║  ██║
-    ╚══════╝ ╚═════╝ ╚═════╝ ╚═╝  ╚═╝╚═╝     ╚═╝     ╚══════╝╚═╝  ╚═╝
-
-    Amazon Product Scraper ✓ PRO
-```
-
-### Steps:
-
-1. **Select Country** - Choose from 15 Amazon domains
-2. **Search Query** - Enter your search term (e.g., "laptop", "headphones")
-3. **Collection Mode** - Choose how to collect:
-   - `1`: Collect N items (you specify number)
-   - `2`: Scrape N pages (1-7 pages)
-   - `3`: Collect from page range (e.g., pages 1-3)
-   - `4`: Collect all products (pages 1-7)
-   - `5`: Use default (20 items)
-4. **Apply Filters** (optional):
-   - Remove duplicate products
-   - Remove similar products (>85% similarity)
-   - Filter by search term in title
-   - Filter by price range (min-max)
-   - Filter by minimum rating (stars)
-5. **View & Save** - Results display with emojis and colors, then save to CSV
-
-## Output Format 📊
-
-Results are saved to CSV with the following columns:
-
-```
-asin,title,price,rating,url
-B000ABC123,Amazing Product,29.99 €,4.5,https://amazon.fr/...
-B000ABC124,Great Item,34.50 €,4.2,https://amazon.fr/...
-...
-```
-
-## Setup for Development 🛠️
-
-### Clone and Setup
+## Tests
 
 ```bash
-git clone https://github.com/amen-hadded/scrapperamazon.git
-cd scrapperamazon
-
-# Create virtual environment
-python -m venv venv
-
-# Activate virtual environment
-# On Windows:
-venv\Scripts\activate
-# On macOS/Linux:
-source venv/bin/activate
-
-# Install in development mode with all dependencies
-pip install -e .
+python -m pip install pytest
+python -m pytest
 ```
 
-### Project Structure
+They need neither the internet nor a browser. To help, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
-```
-scrapperAmazon/
-├── scrapperamazon/           # Main package
-│   ├── __init__.py           # Package initialization
-│   ├── core.py               # Core scraper logic
-│   └── cli.py                # CLI interface
-├── setup.py                  # Setup configuration
-├── pyproject.toml            # Modern Python project config
-├── requirements.txt          # Python dependencies
-├── README.md                 # This file
-├── LICENSE                   # MIT License
-└── .gitignore               # Git ignore rules
-```
+## Versions
 
-## How It Works 🔧
+- **2.0.0** (December 2026): any site, the window, the agent, and a new name (it was `scrapperAmazon`)
+- **1.0.0** (2026): Amazon search in 15 countries
 
-1. **Selenium Integration**: Uses Selenium WebDriver to automate Chrome browser
-2. **Anti-Detection**: Includes headers and behaviors to avoid bot detection
-3. **HTML Parsing**: Uses Parsel for efficient HTML parsing
-4. **Data Extraction**: Extracts product info (title, price, rating, ASIN, URL)
-5. **Filtering**: Applies multiple filter options to clean data
-6. **Export**: Saves results to CSV format
+## Licence
 
-## Important Notes ⚠️
-
-- **Respect robots.txt**: Always check Amazon's terms of service
-- **Rate Limiting**: The tool includes delays to avoid detection
-- **Legal Use**: Use responsibly for personal/research purposes
-- **Terms of Service**: Ensure compliance with Amazon's policies
-- **IP Blocking**: May face IP blocks if used excessively
-- **Data Accuracy**: Prices and availability may change frequently
-
-## Troubleshooting 🐛
-
-### Chrome/Chromium Not Found
-
-The tool uses `webdriver-manager` to automatically download the correct ChromeDriver. Make sure you have Chrome or Chromium installed:
-
-- **Windows**: Install Google Chrome from chrome.google.com
-- **macOS**: `brew install google-chrome` or `brew install chromium`
-- **Linux**: `sudo apt-get install google-chrome-stable` or `chromium`
-
-### No Results Found
-
-- Check your internet connection
-- Try a different search query
-- Verify the country code is correct
-- Check verbose output: `scrapperAmazon scrape -q "search" -v`
-
-### Connection Errors
-
-- Wait a few minutes and try again
-- Try searching in a different country
-- Check if Amazon is blocking your IP (try VPN if allowed)
-
-### CSV File Issues
-
-- Ensure you have write permissions in the output directory
-- Try specifying a full path: `-o /path/to/results.csv`
-- Check disk space availability
-
-## Contributing 🤝
-
-Contributions are welcome! Here's how:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## License 📄
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Disclaimer ⚖️
-
-This tool is for educational and research purposes only. Users are responsible for:
-
-- Following Amazon's Terms of Service
-- Respecting website policies and robots.txt
-- Using the tool ethically and legally
-- Complying with applicable laws in their jurisdiction
-
-The authors assume no responsibility for misuse or damage caused by this tool.
-
-## Support & Contact 💬
-
-- 📧 Email: amenallahhadde6@gmail.com
-- 🐛 Issues: [GitHub Issues](https://github.com/amen-hadded/scrapperamazon/issues)
-- 💭 Discussions: [GitHub Discussions](https://github.com/amen-hadded/scrapperamazon/discussions)
-- 🏠 Repository: [github.com/amen-hadded/scrapperamazon](https://github.com/amen-hadded/scrapperamazon)
-
-## Changelog 📝
-
-### Version 1.0.0 (2026)
-
-- Initial release
-- Multi-country support
-- CLI interface
-- Advanced filtering options
-- CSV export
-- Cross-platform support
-
-## Related Projects 🔗
-
-- [Selenium](https://github.com/SeleniumHQ/selenium) - Web automation
-- [Click](https://github.com/pallets/click) - CLI creation kit
-- [Parsel](https://github.com/scrapy/parsel) - HTML parsing
-
----
-
-**Made with ❤️ by Amen Allah Hadded**
-
-📧 Questions? Email: amenallahhadde6@gmail.com
-
-⭐ If you find this project useful, please consider starring it on GitHub!
+[MIT](LICENSE). Made by Amen Allah Hadded. A question, a page it reads badly? Open an [issue](https://github.com/amen-hadded/list-scraper/issues), or write to amenallahhadde6@gmail.com.

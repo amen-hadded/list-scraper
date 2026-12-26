@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="token" content="{{token}}">
+<title>list-scraper</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="page">
+    <h1>list-scraper</h1>
+    <p data-word="slogan"></p>
+    <p id="languages">
+      <button type="button" lang="en">English</button>
+      <button type="button" lang="fr">Français</button>
+    </p>
+  </div>
+</header>
+
+<form id="ask" class="page" autocomplete="off" novalidate>
+  <div class="field" id="addresses">
+    <label for="address" data-word="address"></label>
+    <div><input id="address" type="text" inputmode="url" spellcheck="false" autocapitalize="off" data-hint="addressHint"></div>
+  </div>
+  <div class="field" id="wanted">
+    <label for="search" data-word="search"></label>
+    <input id="search" type="text" maxlength="200" data-hint="searchHint">
+  </div>
+  <div class="field" id="number">
+    <label for="count" data-word="count"></label>
+    <select id="count">
+      <option>20</option><option selected>50</option><option>100</option><option>200</option><option>500</option><option>1000</option>
+    </select>
+  </div>
+  <button type="submit" class="main" data-word="go"></button>
+  <p id="further">
+    <button type="button" class="link" id="add" data-word="add"></button>
+    <button type="button" class="link" id="more" aria-expanded="false" aria-controls="advanced" data-word="advanced"></button>
+  </p>
+  <div id="advanced" hidden>
+    <div class="field">
+      <label for="selector" data-word="selector"></label>
+      <input id="selector" type="text" spellcheck="false" autocapitalize="off" placeholder=".product">
+    </div>
+    <div class="field">
+      <label for="file" data-word="file"></label>
+      <input id="file" type="file" accept=".html,.htm,.mhtml,.mht" multiple>
+    </div>
+  </div>
+</form>
+
+<main class="page">
+  <ul id="sites"></ul>
+
+  <section id="welcome">
+    <div id="recent" hidden>
+      <h2 data-word="recent"></h2>
+      <ul></ul>
+      <button type="button" class="link" id="forget" data-word="forget"></button>
+    </div>
+    <div>
+      <h2 data-word="examples"></h2>
+      <ul>
+        <li><button type="button" class="link" data-address="https://books.toscrape.com/" data-word="books"></button></li>
+        <li><button type="button" class="link" data-address="https://www.scrapethissite.com/pages/forms/" data-word="teams"></button></li>
+        <li><button type="button" class="link" data-address="https://quotes.toscrape.com/scroll" data-word="quotes"></button></li>
+      </ul>
+    </div>
+    <div>
+      <h2 data-word="already"></h2>
+      <p data-word="given"></p>
+    </div>
+  </section>
+
+  <section id="results" hidden>
+    <details id="filters" open>
+      <summary data-word="filters"></summary>
+      <div class="field">
+        <label for="find" data-word="find"></label>
+        <input id="find" type="text" spellcheck="false">
+      </div>
+      <fieldset id="range">
+        <legend data-word="price"></legend>
+        <input id="low" type="text" inputmode="decimal">
+        <span data-word="to"></span>
+        <input id="high" type="text" inputmode="decimal">
+        <span id="unit"></span>
+      </fieldset>
+      <div class="field" id="ratings">
+        <label for="rated" data-word="rated"></label>
+        <select id="rated">
+          <option value="0" data-word="anyRating"></option>
+          <option value="3"></option><option value="3.5"></option><option value="4"></option><option value="4.5"></option>
+        </select>
+      </div>
+      <div id="choices"></div>
+      <button type="button" class="link" id="clear" data-word="clear"></button>
+    </details>
+
+    <div id="found">
+      <div id="toolbar">
+        <h2 id="total"></h2>
+        <p>
+          <label for="sort" data-word="sort"></label>
+          <select id="sort"></select>
+        </p>
+        <p id="money">
+          <label for="currency" data-word="pricesIn"></label>
+          <select id="currency"></select>
+        </p>
+        <p id="views" role="group">
+          <button type="button" data-view="grid" data-word="grid"></button>
+          <button type="button" data-view="table" data-word="table"></button>
+        </p>
+        <p id="downloads" role="group">
+          <span id="download"></span>
+          <button type="button" data-kind="xlsx">Excel</button>
+          <button type="button" data-kind="csv">CSV</button>
+          <button type="button" data-kind="json">JSON</button>
+          <button type="button" data-kind="copy" data-word="copy"></button>
+        </p>
+      </div>
+      <p id="notes"></p>
+      <div id="list"></div>
+      <p id="next"></p>
+    </div>
+  </section>
+</main>
+
+<dialog id="passage" aria-labelledby="who" aria-describedby="may">
+  <h2 id="who"></h2>
+  <p id="may" data-word="mayOpen"></p>
+  <p>
+    <button type="button" class="main" id="open" data-word="openSite"></button>
+    <button type="button" id="elsewhere"></button>
+  </p>
+</dialog>
+
+<p id="said" role="status"></p>
+</body>
+</html>

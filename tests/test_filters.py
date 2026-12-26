@@ -1,15 +1,21 @@
-"""Tests for scrapperamazon.core module."""
+"""Tests for list_scraper.filters module."""
+
+import json
 
 import pytest
-from scrapperamazon.core import (
-    remove_duplicates,
-    remove_similar_duplicates,
-    filter_by_search_term,
+
+from list_scraper.files import save_csv, save_json
+from list_scraper.filters import (
+    apply_filters,
     filter_by_price_range,
     filter_by_rating,
-    extract_price_value,
-    get_amazon_domain,
+    filter_by_search_term,
+    filter_off_topic,
+    remove_duplicates,
+    remove_similar_duplicates,
+    sort_items,
 )
+from list_scraper.values import extract_price_value
 
 
 class TestExtractPriceValue:
@@ -41,51 +47,6 @@ class TestExtractPriceValue:
         assert result == float('inf') or result is None
         result = extract_price_value("")
         assert result == float('inf') or result is None
-
-
-class TestAmazonDomains:
-    """Tests for country domain mapping."""
-
-    def test_get_amazon_domain_us(self):
-        """Test US domain."""
-        result = get_amazon_domain("US")
-        assert result is not None
-        code, info = result
-        assert code == "US"
-        assert "amazon.com" in info["domain"]
-
-    def test_get_amazon_domain_fr(self):
-        """Test France domain."""
-        result = get_amazon_domain("FR")
-        assert result is not None
-        code, info = result
-        assert code == "FR"
-        assert "amazon.fr" in info["domain"]
-
-    def test_get_amazon_domain_de(self):
-        """Test Germany domain."""
-        result = get_amazon_domain("DE")
-        assert result is not None
-        code, info = result
-        assert code == "DE"
-        assert "amazon.de" in info["domain"]
-
-    def test_get_amazon_domain_uk(self):
-        """Test UK domain."""
-        result = get_amazon_domain("GB")
-        assert result is not None
-        code, info = result
-        assert code == "GB"
-        assert "amazon.co.uk" in info["domain"]
-
-    def test_get_amazon_domain_invalid(self):
-        """Test invalid country code uses default (FR)."""
-        result = get_amazon_domain("XX")
-        # Invalid country codes default to FR
-        assert result is not None
-        code, info = result
-        assert code == "FR"
-        assert "amazon.fr" in info["domain"]
 
 
 class TestRemoveDuplicates:
@@ -229,3 +190,82 @@ class TestRemoveSimilarDuplicates:
         products = []
         result = remove_similar_duplicates(products)
         assert len(result) == 0
+
+
+def titles(products):
+    return [p["title"] for p in products]
+
+
+def named(*names):
+    return [{"title": name, "price": "N/A", "url": f"/{i}"} for i, name in enumerate(names)]
+
+
+class TestOffTopic:
+    """What a shop adds to the results of a search."""
+
+    def test_accessories_and_other_products_go(self):
+        products = named("Apple iPhone 17 256 Go", "iPhone 17 Pro", "Coque pour iPhone 17", "iPhone 17 Case Clear",
+                         "Samsung Galaxy S26", "IPHONES 17 noir")
+        assert titles(filter_off_topic(products, "iphone 17")) == [
+            "Apple iPhone 17 256 Go", "iPhone 17 Pro", "IPHONES 17 noir"]
+
+    def test_gifts_stay(self):
+        products = named("Laptop A with sleeve", "Laptop B + mouse", "Laptop C", "Sleeve for laptop")
+        assert len(filter_off_topic(products, "laptop")) == 3
+
+    def test_site_in_another_language(self):
+        """Nothing matches: the site uses other words, everything stays."""
+        products = named("Ordinateur portable A", "Ordinateur portable B", "PC portable C")
+        assert filter_off_topic(products, "laptop") == products
+
+
+def test_apply_filters_says_what_it_removes():
+    products = [
+        {"title": f"Lamp {n}", "price": f"{n},50 €", "rating": rating, "url": f"/{n}"}
+        for n, rating in [(10, "4.5"), (20, "N/A"), (30, "3.0"), (40, "4.0"), (40, "4.0")]]
+    said = []
+    kept = apply_filters(products, {"clean_duplicates": True, "max_price": 35, "min_rating": 4},
+                         lambda count, why: said.append(count))
+    assert titles(kept) == ["Lamp 10"]
+    assert said == [1, 1, 2]
+
+
+@pytest.mark.parametrize("order, expected", [
+    ("price", "BCAD"), ("price-desc", "ACBD"), ("rating", "CABD"), ("title", "ABCD")])
+def test_sort_puts_the_unknown_last(order, expected):
+    products = [
+        {"title": "A", "price": "1 299,00 €", "amount": 1299.0, "rating": "4.0"},
+        {"title": "B", "price": "99 €", "amount": 99.0, "rating": "N/A"},
+        {"title": "C", "price": "100 €", "rating": "4.6"},
+        {"title": "D", "price": "N/A", "amount": None, "rating": "N/A"},
+    ]
+    assert "".join(titles(sort_items(products, order))) == expected
+
+
+class TestSave:
+    """Tests for the CSV and JSON files."""
+
+    PRODUCTS = [
+        {"title": "Café, 1 kg", "price": "5,00 €", "amount": 5.0, "rating": "N/A"},
+        {"title": '=HYPERLINK("http://bad.test")', "price": "-10 €", "amount": None, "rating": "N/A", "Year": "1990"},
+    ]
+
+    def test_csv(self, tmp_path):
+        """Without empty columns nor formulas, and with the accents for Excel."""
+        file = tmp_path / "new folder" / "list.csv"
+        assert save_csv(self.PRODUCTS, str(file))
+        assert file.read_bytes().startswith(b"\xef\xbb\xbf")
+        assert file.read_text(encoding="utf-8-sig").splitlines() == [
+            "title,price,amount,Year",
+            '"Café, 1 kg","5,00 €",5.0,',
+            '"\'=HYPERLINK(""http://bad.test"")",-10 €,,1990']
+
+    def test_json(self, tmp_path):
+        file = tmp_path / "list.json"
+        assert save_json(self.PRODUCTS, str(file))
+        assert json.loads(file.read_text(encoding="utf-8"))[0] == {
+            "title": "Café, 1 kg", "price": "5,00 €", "amount": 5.0, "rating": None}
+
+    def test_nothing_or_impossible(self, tmp_path):
+        assert not save_csv([], str(tmp_path / "list.csv"))
+        assert not save_csv(self.PRODUCTS, str(tmp_path))  # a folder

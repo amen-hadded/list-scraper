@@ -1,0 +1,164 @@
+# What the agent starts with: see agent.py. One entry on each line, its parts separated by " | ".
+# The program reads any site without this file: it only helps to find the same thing elsewhere.
+
+[languages]
+# Where each one is spoken, from the country of the address of a site
+en | gb us au ca ie nz in za ng ke gh ug pk bd sg ph
+fr | fr be ch lu tn ma dz ca sn ci cm
+de | de at ch lu
+es | es mx ar cl co pe uy ec
+it | it ch
+pt | pt br ao mz
+nl | nl be
+da | dk
+no | no
+sv | se
+fi | fi
+ar | tn ma dz eg sa ae qa kw jo lb
+hu | hu
+ro | ro md
+uk | ua
+tr | tr
+ja | jp
+ko | kr
+th | th
+
+[sites]
+# Sites that let programs read them (tried in December 2026): country, language, address, what is
+# found there, and the address of their search when it is open to programs. {+}, {-} and {_} are the
+# words, put together with this sign.
+gb | en | https://www.scan.co.uk/ | computers | https://www.scan.co.uk/search?q={+}
+gb | en | https://www.ikea.com/gb/en/ | furniture
+fr | fr | https://www.ldlc.com/ | computers phones
+fr | fr | https://www.materiel.net/ | computers
+fr | fr | https://www.cdiscount.com/ | everything
+fr | fr | https://www.ikea.com/fr/fr/ | furniture
+fr | fr | https://www.marmiton.org/ | food | https://www.marmiton.org/recettes/recherche.aspx?aqt={+}
+fr | fr | https://www.allocine.fr/ | films
+de | de | https://www.kleinanzeigen.de/ | everything | https://www.kleinanzeigen.de/s-{-}/k0
+de | de | https://www.reichelt.de/ | computers | https://www.reichelt.de/index.html?ACTION=446&LA=446&nbc=1&SEARCH={+}
+nl | nl | https://www.marktplaats.nl/ | everything | https://www.marktplaats.nl/q/{+}/
+be | nl | https://www.2dehands.be/ | everything | https://www.2dehands.be/q/{+}/
+dk | da | https://www.dba.dk/ | everything | https://www.dba.dk/recommerce/forsale/search?q={+}
+no | no | https://www.finn.no/ | everything | https://www.finn.no/recommerce/forsale/search?q={+}
+se | sv | https://www.blocket.se/ | everything | https://www.blocket.se/recommerce/forsale/search?q={+}
+fi | fi | https://www.tori.fi/ | everything | https://www.tori.fi/recommerce/forsale/search?q={+}
+hu | hu | https://www.jofogas.hu/ | everything | https://www.jofogas.hu/magyarorszag?q={+}
+pt | pt | https://www.custojusto.pt/ | everything | https://www.custojusto.pt/portugal/q/{+}
+ma | fr | https://www.avito.ma/ | everything | https://www.avito.ma/fr/maroc/{_}
+ma | fr | https://www.jumia.ma/ | everything
+tn | fr | https://www.tunisianet.com.tn/ | computers phones
+tn | fr | https://spacenet.tn/ | computers phones
+tn | fr | https://www.mubawab.tn/ | homes
+tn | fr | https://www.keejob.com/offres-emploi/ | jobs | https://www.keejob.com/offres-emploi/?keywords={+}
+eg | ar | https://www.jumia.com.eg/ | everything
+ke | en | https://www.jumia.co.ke/ | everything
+sa | ar | https://www.jarir.com/ | computers books
+ro | ro | https://www.emag.ro/ | everything
+ua | uk | https://telemart.ua/ | computers phones
+tr | tr | https://www.n11.com/ | everything
+in | en | https://www.flipkart.com/ | everything
+pk | en | https://priceoye.pk/ | phones
+bd | en | https://www.startech.com.bd/ | computers
+jp | ja | https://www.rakuten.co.jp/ | everything
+jp | ja | https://kakaku.com/ | computers phones
+kr | ko | https://www.yes24.com/ | books
+th | th | https://www.jib.co.th/ | computers
+us | en | https://store.steampowered.com/ | games | https://store.steampowered.com/search/?term={+}
+-- | en | https://openlibrary.org/ | books | https://openlibrary.org/search?q={+}
+-- | en | https://remoteok.com/ | jobs
+
+[known]
+# Well-known sites whose address does not say enough: their country, what is found there, their names
+-- | everything | amazon ebay aliexpress temu etsy
+us | everything | walmart target costco
+us | computers | bestbuy newegg microcenter bhphotovideo
+gb | everything | argos onbuy very johnlewis gumtree
+gb | computers | currys ebuyer novatech overclockers cclonline
+fr | everything | fnac darty boulanger leboncoin rueducommerce
+de | everything | otto mediamarkt saturn
+de | computers | alternate notebooksbilliger cyberport computeruniverse
+es | everything | wallapop milanuncios
+es | computers | pccomponentes pcbox
+it | everything | subito unieuro
+nl | everything | bol coolblue
+
+[searches]
+# Where people search on well-known sites that programs cannot enter: the window of the site opens there
+amazon | /s?k={+}
+ebay | /sch/i.html?_nkw={+}
+aliexpress | /wholesale?SearchText={+}
+walmart | /search?q={+}
+target | /s?searchTerm={+}
+etsy | /search?q={+}
+newegg | /p/pl?d={+}
+bestbuy | /site/searchpage.jsp?st={+}
+leboncoin | /recherche?text={+}
+fnac | /SearchResult/ResultList.aspx?Search={+}
+
+[names]
+# Names that say what is searched for
+computers | lenovo asus msi acer dell hp thinkpad ideapad macbook chromebook geforce rtx gtx radeon ryzen ssd
+phones | iphone xiaomi redmi oppo huawei realme
+games | ps5 ps4 playstation xbox nintendo
+jobs | job jobs emploi emplois internship developer développeur recrutement trabajo empleo lavoro وظيفة
+food | recipe recipes recette recettes rezept receta ricetta وصفة
+films | film films movie movies
+
+[words]
+# The same things in several languages: what they are, then en | fr | de | es | it | pt | nl | da | no | sv | fi | ar
+computers | laptop; laptops; notebook | pc portable; pc portables; ordinateur portable; ordinateurs portables | laptop; notebook | portátil; ordenador portátil; portatil | notebook; portatile; computer portatile | portátil; notebook; portatil | laptop; notebook | laptop; bærbar | laptop; bærbar | laptop; bärbar dator | kannettava; laptop | لابتوب; حاسوب محمول; كمبيوتر محمول
+phones | smartphone; phone; mobile phone | smartphone; téléphone portable; téléphone | smartphone; handy | móvil; smartphone; teléfono | smartphone; cellulare; telefono | telemóvel; smartphone; celular | smartphone; telefoon | mobiltelefon; smartphone | mobiltelefon; smartphone | mobiltelefon; smartphone | älypuhelin; puhelin | هاتف; موبايل; جوال
+computers | tablet | tablette | tablet | tablet; tableta | tablet | tablet | tablet | tablet | nettbrett | surfplatta | tabletti | تابلت
+computers | monitor; screen | écran; écran pc; moniteur | monitor; bildschirm | monitor; pantalla | monitor; schermo | monitor; ecrã | monitor; beeldscherm | skærm | skjerm | skärm | näyttö | شاشة
+computers | keyboard | clavier | tastatur | teclado | tastiera | teclado | toetsenbord | tastatur | tastatur | tangentbord | näppäimistö | لوحة مفاتيح
+computers | mouse | souris | maus | ratón | mouse | rato | muis | mus | mus | datormus | hiiri | ماوس; فأرة
+computers | printer | imprimante | drucker | impresora | stampante | impressora | printer | printer | skriver | skrivare | tulostin | طابعة
+computers | graphics card | carte graphique | grafikkarte | tarjeta gráfica | scheda video | placa gráfica | videokaart | grafikkort | skjermkort | grafikkort | näytönohjain | كرت شاشة
+computers | processor | processeur | prozessor | procesador | processore | processador | processor | processor | prosessor | processor | prosessori | معالج
+computers | hard drive; hard disk | disque dur | festplatte | disco duro | hard disk | disco rígido | harde schijf | harddisk | harddisk | hårddisk | kovalevy | قرص صلب
+computers | computer | ordinateur | computer | ordenador | computer | computador | computer | computer | datamaskin | dator | tietokone | كمبيوتر; حاسوب
+computers | router | routeur | router | router | router | router | router | router | ruter | router | reititin | راوتر
+electronics | headphones; earphones; headset | casque audio; casque; écouteurs | kopfhörer | auriculares; cascos | cuffie; auricolari | auscultadores; fones | koptelefoon | høretelefoner | hodetelefoner | hörlurar | kuulokkeet | سماعات
+electronics | speaker; speakers | enceinte; haut-parleur | lautsprecher | altavoz; altavoces | altoparlante; cassa | coluna; caixa de som | luidspreker | højttaler | høyttaler | högtalare | kaiutin | مكبر صوت
+electronics | tv; television | tv; télévision; téléviseur; télé | fernseher; tv | televisor; tv; televisión | tv; televisore | tv; televisor; televisão | tv; televisie | tv; fjernsyn | tv; fjernsyn | tv | televisio; tv | تلفاز; تلفزيون
+electronics | camera | appareil photo; caméra | kamera | cámara | fotocamera | câmara; câmera | camera | kamera | kamera | kamera | kamera | كاميرا
+electronics | charger | chargeur | ladegerät | cargador | caricabatterie | carregador | oplader | oplader | lader | laddare | laturi | شاحن
+games | console; game console | console; console de jeux | konsole; spielkonsole | consola | console | consola; console | spelcomputer; console | spillekonsol | spillkonsoll | spelkonsol | pelikonsoli | جهاز ألعاب
+clothes | watch | montre | uhr; armbanduhr | reloj | orologio | relógio | horloge | ur | klokke | klocka | kello | ساعة
+clothes | backpack | sac à dos | rucksack | mochila | zaino | mochila | rugzak | rygsæk | ryggsekk | ryggsäck | reppu | حقيبة ظهر
+clothes | bag; handbag | sac; sac à main | tasche; handtasche | bolso | borsa | mala; bolsa | tas; handtas | taske | veske | väska | laukku | حقيبة
+clothes | sneakers; trainers | baskets | sneaker; turnschuhe | zapatillas | sneakers; scarpe da ginnastica | ténis; tênis | sneakers | sneakers | joggesko | sneakers | lenkkarit | أحذية رياضية
+clothes | shoes | chaussures; chaussure | schuhe | zapatos | scarpe | sapatos | schoenen | sko | sko | skor | kengät | أحذية; حذاء
+clothes | dress | robe | kleid | vestido | vestito | vestido | jurk | kjole | kjole | klänning | mekko | فستان
+clothes | jacket | veste | jacke | chaqueta | giacca | casaco | jas | jakke | jakke | jacka | takki | سترة
+clothes | coat | manteau | mantel | abrigo | cappotto | sobretudo | mantel | frakke | kåpe | kappa | päällystakki | معطف
+clothes | trousers; pants | pantalon | hose | pantalones; pantalón | pantaloni | calças | broek | bukser | bukse | byxor | housut | بنطلون; سروال
+clothes | sunglasses | lunettes de soleil | sonnenbrille | gafas de sol | occhiali da sole | óculos de sol | zonnebril | solbriller | solbriller | solglasögon | aurinkolasit | نظارات شمسية
+clothes | perfume | parfum | parfüm | perfume | profumo | perfume | parfum | parfume | parfyme | parfym | hajuvesi | عطر
+cars | electric scooter | trottinette électrique; trottinette | e-scooter | patinete eléctrico; patinete | monopattino elettrico; monopattino | trotinete elétrica; trotinete | elektrische step; step | elektrisk løbehjul; løbehjul | elsparkesykkel | elsparkcykel | sähköpotkulauta | سكوتر كهربائي
+cars | bike; bicycle | vélo; bicyclette | fahrrad | bicicleta | bicicletta; bici | bicicleta | fiets | cykel | sykkel | cykel | polkupyörä | دراجة
+cars | motorbike; motorcycle | moto | motorrad | moto | moto | moto; mota | motor | motorcykel | motorsykkel | motorcykel | moottoripyörä | دراجة نارية
+cars | car | voiture | auto | coche | auto; macchina | carro | auto | bil | bil | bil | auto | سيارة
+cars | tyres; tires | pneus; pneu | reifen | neumáticos | pneumatici | pneus | banden | dæk | dekk | däck | renkaat | إطارات
+furniture | sofa; couch | canapé | sofa; couch | sofá | divano | sofá | bank | sofa | sofa | soffa | sohva | أريكة; كنبة
+furniture | table | table | tisch | mesa | tavolo | mesa | tafel | bord | bord | bord | pöytä | طاولة
+furniture | chair | chaise | stuhl | silla | sedia | cadeira | stoel | stol | stol | stol | tuoli | كرسي
+furniture | mattress | matelas | matratze | colchón | materasso | colchão | matras | madras | madrass | madrass | patja | مرتبة
+furniture | bed | lit | bett | cama | letto | cama | bed | seng | seng | säng | sänky | سرير
+furniture | desk | bureau | schreibtisch | escritorio | scrivania | secretária | bureau | skrivebord | skrivebord | skrivbord | työpöytä | مكتب
+furniture | lamp | lampe | lampe | lámpara | lampada | candeeiro | lamp | lampe | lampe | lampa | lamppu | مصباح
+household | fridge; refrigerator | réfrigérateur; frigo | kühlschrank | frigorífico; nevera | frigorifero; frigo | frigorífico; geladeira | koelkast | køleskab | kjøleskap | kylskåp | jääkaappi | ثلاجة
+household | washing machine | lave-linge; machine à laver | waschmaschine | lavadora | lavatrice | máquina de lavar | wasmachine | vaskemaskine | vaskemaskin | tvättmaskin | pesukone | غسالة
+household | microwave | micro-ondes; micro ondes | mikrowelle | microondas | microonde | micro-ondas | magnetron | mikroovn | mikrobølgeovn | mikrovågsugn | mikroaaltouuni | ميكروويف
+household | vacuum cleaner; vacuum | aspirateur | staubsauger | aspiradora | aspirapolvere | aspirador | stofzuiger | støvsuger | støvsuger | dammsugare | pölynimuri | مكنسة كهربائية
+household | kettle | bouilloire | wasserkocher | hervidor | bollitore | chaleira | waterkoker | elkedel | vannkoker | vattenkokare | vedenkeitin | غلاية
+household | coffee machine; coffee maker | machine à café; cafetière | kaffeemaschine | cafetera | macchina caffè | máquina de café | koffiemachine; koffiezetapparaat | kaffemaskine | kaffemaskin; kaffetrakter | kaffemaskin; kaffebryggare | kahvinkeitin | ماكينة قهوة
+household | oven | four | backofen | horno | forno | forno | oven | ovn | ovn | ugn | uuni | فرن
+household | fan | ventilateur | ventilator | ventilador | ventilatore | ventilador | ventilator | ventilator | vifte | fläkt | tuuletin | مروحة
+household | drill | perceuse | bohrmaschine | taladro | trapano | berbequim | boormachine | boremaskine | drill | borrmaskin | porakone | مثقاب
+toys | toys; toy | jouets; jouet | spielzeug | juguetes; juguete | giocattoli; giocattolo | brinquedos; brinquedo | speelgoed | legetøj | leker | leksaker | lelut | ألعاب
+books | books; book | livres; livre | bücher; buch | libros; libro | libri; libro | livros; livro | boeken; boek | bøger; bog | bøker; bok | böcker; bok | kirjat; kirja | كتب; كتاب
+homes | apartment; flat | appartement | wohnung | piso; apartamento | appartamento | apartamento | appartement | lejlighed | leilighet | lägenhet | asunto | شقة
+homes | house | maison | haus | casa | casa | casa | huis | hus | hus | hus | talo | منزل
+other | guitar | guitare | gitarre | guitarra | chitarra | guitarra | gitaar | guitar | gitar | gitarr | kitara | غيتار

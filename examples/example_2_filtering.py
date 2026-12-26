@@ -1,47 +1,34 @@
 """
-Example 2: Advanced Filtering
-
-This example shows how to filter products using various criteria.
+Example 2: Keep, sort and compare
 """
 
-from scrapperamazon import (
-    AmazonScraperSelenium,
-    remove_duplicates,
-    filter_by_search_term,
+from list_scraper import (
+    ListScraper,
     filter_by_price_range,
     filter_by_rating,
-    remove_similar_duplicates,
+    filter_by_search_term,
+    save_csv,
+    sort_items,
 )
 
-# Create scraper for specific country (US)
-scraper = AmazonScraperSelenium(amazon_site="US")
+books = ListScraper().scrape("https://books.toscrape.com/", max_pages=3)
+print(f"Three pages: {len(books)} books")
 
-# Scrape products
-products = scraper.scrape_amazon(
-    search_query="headphones",
-    max_results=50,
-)
+cheap = filter_by_price_range(books, max_price=30)
+print(f"Up to 30 pounds: {len(cheap)}")
 
-print(f"Original products: {len(products)}")
+good = filter_by_rating(cheap, min_rating=4)
+print(f"and rated 4 or 5: {len(good)}")
 
-# Apply filters
-products = remove_duplicates(products)
-print(f"After removing duplicates: {len(products)}")
+print(f"with 'the' in the title: {len(filter_by_search_term(good, 'the'))}")
 
-products = remove_similar_duplicates(products)
-print(f"After removing similar: {len(products)}")
+for book in sort_items(good, "price"):
+    print(f"  {book['price']:>8}  {book['title']}")
 
-products = filter_by_search_term(products, "wireless")
-print(f"After filter by 'wireless': {len(products)}")
+save_csv(sort_items(good, "price"), "good_books.csv")
 
-products = filter_by_price_range(products, min_price=50, max_price=200)
-print(f"After price filter ($50-$200): {len(products)}")
-
-products = filter_by_rating(products, min_rating=4.0)
-print(f"After rating filter (4.0+): {len(products)}")
-
-# Save filtered results
-scraper.save_csv(products, "filtered_headphones.csv")
-
-# Close browser
-scraper.close()
+# The same filters can be given to the scraper. It then reads as many pages as
+# needed to find ten books that match.
+scraper = ListScraper()
+ten = scraper.scrape("https://books.toscrape.com/", max_results=10, filters={"max_price": 30, "min_rating": 4})
+print(f"Ten good and cheap books: {len(ten)} found. {scraper.ending}")

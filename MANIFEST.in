@@ -2,4 +2,7 @@ include README.md
 include LICENSE
 include requirements.txt
 include CONTRIBUTING.md
-recursive-include scrapperamazon *.py
+recursive-include list_scraper/page *
+include list_scraper/kinds.json
+include list_scraper/knowledge.txt
+recursive-include training *.py *.txt

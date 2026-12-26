@@ -1,30 +1,17 @@
 """
-Example 1: Basic Scraping
-
-This example demonstrates the most basic usage of scrapperAmazon
-as a Python library.
+Example 1: Read a list and save it
 """
 
-from scrapperamazon import AmazonScraperSelenium
+from list_scraper import ListScraper, save_csv
 
-# Create scraper instance (auto-detects country by IP)
-scraper = AmazonScraperSelenium()
+scraper = ListScraper()
 
-# Scrape products
-products = scraper.scrape_amazon(
-    search_query="laptop",
-    max_results=10,
-)
+# As many pages as needed for 40 books
+books = scraper.scrape("https://books.toscrape.com/", max_results=40)
+print(f"{len(books)} books. {scraper.ending}")
 
-# Print results
-for i, product in enumerate(products, 1):
-    print(f"\n[{i}] {product['title']}")
-    print(f"   Price: {product['price']}")
-    print(f"   Rating: {product['rating']}")
-    print(f"   ASIN: {product['asin']}")
+for i, book in enumerate(books[:10], 1):
+    print(f"[{i}] {book['title']}")
+    print(f"    {book['price']}, rated {book['rating']} out of 5")
 
-# Save to CSV
-scraper.save_csv(products, "laptops.csv")
-
-# Close browser
-scraper.close()
+save_csv(books, "books.csv")

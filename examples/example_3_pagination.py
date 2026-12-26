@@ -1,37 +1,23 @@
 """
-Example 3: Pagination and Multi-Page Scraping
-
-This example demonstrates how to scrape multiple pages of results.
+Example 3: Follow the pages one by one, and stop when you want
 """
 
-from scrapperamazon import AmazonScraperSelenium
+from list_scraper import ListScraper, save_csv
 
-# Create scraper (auto-detect country)
-scraper = AmazonScraperSelenium()
+scraper = ListScraper()
+books = []
 
-# Collect from multiple pages
-products = scraper.scrape_amazon(
-    search_query="smartphone",
-    max_results=100,  # Will collect across multiple pages
-    collect_all_pages=True,  # Continue collecting across pages
-)
+for page in scraper.pages("https://books.toscrape.com/"):
+    books += page.items  # only the new ones
+    print(f"Page {page.number}: {len(page.items)} books in {page.seconds:.1f} s")
+    if page.number == 5 or any(book["amount"] < 11 for book in page.items):
+        break  # nothing was read in advance
 
-print(f"Total products collected: {len(products)}")
+# "amount" is the price as a number, or None
+prices = [book["amount"] for book in books if book["amount"] is not None]
+print(f"{len(prices)} prices, from {min(prices)} to {max(prices)}")
 
-# Group products by price range for analysis
-cheap = [p for p in products if 'N/A' not in p['price'] and float(p['price'].split()[0]) < 200]
-mid_range = [p for p in products if 'N/A' not in p['price'] and 200 <= float(p['price'].split()[0]) < 600]
-expensive = [p for p in products if 'N/A' not in p['price'] and float(p['price'].split()[0]) >= 600]
-
-print(f"\nPrice Range Analysis:")
-print(f"  Cheap (<$200): {len(cheap)} products")
-print(f"  Mid-Range ($200-$600): {len(mid_range)} products")
-print(f"  Expensive (>$600): {len(expensive)} products")
-
-# Save by category
-scraper.save_csv(cheap, "smartphones_cheap.csv")
-scraper.save_csv(mid_range, "smartphones_midrange.csv")
-scraper.save_csv(expensive, "smartphones_expensive.csv")
-
-# Close browser
-scraper.close()
+for name, low, high in (("cheap", 0, 20), ("middle", 20, 40), ("expensive", 40, float("inf"))):
+    part = [book for book in books if book["amount"] is not None and low <= book["amount"] < high]
+    print(f"  {name}: {len(part)}")
+    save_csv(part, f"books_{name}.csv")
