@@ -28,7 +28,7 @@ python -m pip install .
 list-scraper
 ```
 
-If the command is not found, `python -m list_scraper` does the same. So far, the project has only been tried on Windows 11, with Python 3.12.
+If the command is not found, `python -m list_scraper` does the same. The automatic tests pass on Windows and Linux with Python 3.8 to 3.12, and on macOS with Python 3.9 to 3.12 (on a Mac with an Apple chip, 3.8 cannot install lxml). By hand, the project has only been tried on Windows 11.
 
 ## In a window
 
