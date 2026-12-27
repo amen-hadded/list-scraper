@@ -35,6 +35,7 @@ MOST_RESULTS = 5000
 MOST_PLACES = 500    # lists that can be gone on with
 MOST_ROUNDS = 50     # searches whose sites are remembered
 MOST_BYTES = 40_000_000  # of an order: it may hold a whole page
+PIECE = 65_536       # bytes read at a time from an order that is refused
 
 # The page runs only its own scripts, whatever the texts of the sites contain
 POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' http: https: data:; "
@@ -140,10 +141,17 @@ class Window(BaseHTTPRequestHandler):
     def do_POST(self):
         token = self.headers.get("X-Token", "").encode()
         answer = {"/read": self._read, "/save": self._save, "/rates": self._rates}.get(self.path)
+        try:
+            size = min(int(self.headers.get("Content-Length", 0)), MOST_BYTES)
+        except ValueError:
+            size = 0
         if not answer or not self._is_ours() or not secrets.compare_digest(token, self.server.token.encode()):
+            # Read to the end, and not kept: Windows may cut the connection otherwise, and lose the answer
+            for done in range(0, size, PIECE):
+                self.rfile.read(min(size - done, PIECE))
             return self._refuse(403, "Forbidden")
         try:
-            order = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), MOST_BYTES)))
+            order = json.loads(self.rfile.read(size))
         except ValueError:
             order = None
         if not isinstance(order, dict):

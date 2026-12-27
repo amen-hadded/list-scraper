@@ -3,6 +3,7 @@
 import http.client
 import json
 import re
+import select
 import threading
 
 import pytest
@@ -94,6 +95,18 @@ def test_requests_from_elsewhere_are_refused(window, web, headers):
     answer, _ = ask(window, "POST", "/read", {"url": SHOP}, **headers)
     assert answer.status == 403
     assert web.asked == []
+
+
+def test_a_refusal_waits_for_the_whole_request(window):
+    """Windows may cut the connection otherwise, and lose the answer."""
+    connection = http.client.HTTPConnection("127.0.0.1", window.server_address[1], timeout=10)
+    connection.putrequest("POST", "/read")
+    connection.putheader("Content-Length", "2")
+    connection.endheaders()
+    assert not select.select([connection.sock], [], [], 0.2)[0]
+    connection.send(b"{}")
+    assert connection.getresponse().status == 403
+    connection.close()
 
 
 def test_reads_a_list_page_by_page(window, web):
