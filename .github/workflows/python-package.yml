@@ -5,6 +5,7 @@ on:
     branches: [ main, develop ]
   pull_request:
     branches: [ main, develop ]
+  workflow_dispatch:
 
 jobs:
   test:
@@ -12,8 +13,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # macOS only when started by hand: GitHub can run short of these machines, and the run then fails
         # Not ubuntu-latest: GitHub has no Python 3.8 or 3.9 for Ubuntu 26.04
-        os: [ubuntu-24.04, windows-latest, macos-latest]
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["macos-latest"]' || '["ubuntu-24.04", "windows-latest"]') }}
         python-version: ['3.8', '3.9', '3.10', '3.11', '3.12']
         exclude:
           # lxml has no package for it, and its source needs Python 3.9
