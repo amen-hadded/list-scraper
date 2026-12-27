@@ -160,4 +160,4 @@ They need neither the internet nor a browser. To help, read [CONTRIBUTING.md](CO
 
 ## Licence
 
-[MIT](LICENSE). Made by Amen Allah Hadded. A question, a page it reads badly? Open an [issue](https://github.com/amen-hadded/list-scraper/issues), or write to amenallahhadde6@gmail.com.
+[MIT](LICENSE). Made by Amen Allah Hadded. A question, a page it reads badly? Open an [issue](https://github.com/amen-hadded/list-scraper/issues), or write to haddedamenallah6@gmail.com.
